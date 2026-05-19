@@ -1,34 +1,50 @@
 #!/usr/bin/env bash
 
-feed_url="https://trends.google.com/trending/rss?geo=${1-PL}"
+if [[ "$1" == "-h" || "$1" == "--help" ]]; then
+    printf 'Usage: %s [GEO_CODE]\n\n' "${0##*/}"
+    printf 'Fetch and display trending Google searches for a specific country.\n\n'
+    printf 'Arguments:\n'
+    printf '  GEO_CODE    Two-letter country code (default: PL)\n\n'
+    printf 'Examples:\n'
+    printf '  ./trends                    # Poland (default)\n'
+    printf '  ./trends US                 # United States\n'
+    printf '  ./trends PL                 # Poland\n'
+    printf '  ./trends DE                 # Germany\n'
+    printf '  ./trends FR                 # France\n\n'
+    printf 'Options:\n'
+    printf '  -h, --help  Show this help message and exit\n'
+    exit 0
+fi
+
+geo="${1:-PL}"
+feed_url="https://trends.google.com/trending/rss?geo=$geo"
 
 if ! command -v curl >/dev/null 2>&1; then
-	printf 'curl: command not found\n' >&2
-	exit 127
+    printf 'curl: command not found\n' >&2
+    exit 127
 fi
 
 if ! command -v xq >/dev/null 2>&1; then
-	printf 'xq: command not found\n' >&2
-	exit 127
+    printf 'xq: command not found\n' >&2
+    exit 127
 fi
 
 if ! command -v jq >/dev/null 2>&1; then
-	printf 'jq: command not found\n' >&2
-	exit 127
+    printf 'jq: command not found\n' >&2
+    exit 127
 fi
 
 json=''
 
 json="$(
-	curl -fsSL "$feed_url" 2>/dev/null |
-		xq -j 2>/dev/null
+    curl -fsSL "$feed_url" 2>/dev/null |
+        xq -j 2>/dev/null
 )"
-
 status=$?
 
-if [ "$status" -ne 0 ] || [ -z "$json" ]; then
-	printf 'failed to fetch or parse feed\n' >&2
-	exit 1
+if ((status != 0)) || [[ -z $json ]]; then
+    printf 'failed to fetch or parse feed\n' >&2
+    exit 1
 fi
 
 jq -r '
@@ -42,10 +58,9 @@ jq -r '
   ),
   ""
 ' <<<"$json"
-
 status=$?
 
-if [ "$status" -ne 0 ]; then
-	printf 'failed to process json\n' >&2
-	exit 1
+if ((status != 0)); then
+    printf 'failed to process json\n' >&2
+    exit 1
 fi

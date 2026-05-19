@@ -66,7 +66,13 @@ chmod +x trends
 Run the `trends` script directly from the root of the workspace:
 
 ```bash
+# Display help and usage information
+./trends --help
+
+# Fetch and display default trends (Poland)
 ./trends
+
+# Fetch and display trends for specific countries using their two-letter country codes
 ./trends US
 ./trends PL
 ./trends DE
