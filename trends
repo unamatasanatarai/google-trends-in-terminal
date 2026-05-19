@@ -1,0 +1,51 @@
+#!/usr/bin/env bash
+
+feed_url="https://trends.google.com/trending/rss?geo=${1-PL}"
+
+if ! command -v curl >/dev/null 2>&1; then
+	printf 'curl: command not found\n' >&2
+	exit 127
+fi
+
+if ! command -v xq >/dev/null 2>&1; then
+	printf 'xq: command not found\n' >&2
+	exit 127
+fi
+
+if ! command -v jq >/dev/null 2>&1; then
+	printf 'jq: command not found\n' >&2
+	exit 127
+fi
+
+json=''
+
+json="$(
+	curl -fsSL "$feed_url" 2>/dev/null |
+		xq -j 2>/dev/null
+)"
+
+status=$?
+
+if [ "$status" -ne 0 ] || [ -z "$json" ]; then
+	printf 'failed to fetch or parse feed\n' >&2
+	exit 1
+fi
+
+jq -r '
+.rss.channel.item
+| reverse[]
+| . as $item
+| ">>> \($item.title) (\($item."ht:approx_traffic" // $item.approx_traffic // "n/a"))",
+  (
+    ($item."ht:news_item" // $item.news_item // [])[]
+    | "- \(."ht:news_item_title" // .news_item_title)"
+  ),
+  ""
+' <<<"$json"
+
+status=$?
+
+if [ "$status" -ne 0 ]; then
+	printf 'failed to process json\n' >&2
+	exit 1
+fi
